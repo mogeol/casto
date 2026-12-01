@@ -272,16 +272,39 @@ fun RemoteScreen(
                                 )
 
                                 historyHosts.forEach { ip ->
+                                    val isCurrentlyConnected = ip == targetIp && connectionState is ConnectionState.Connected
                                     DropdownMenuItem(
                                         text = {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                                if (ip == targetIp && connectionState is ConnectionState.Connected) {
+                                                if (isCurrentlyConnected) {
                                                     Icon(Icons.Default.Check, contentDescription = null, tint = AccentCyan, modifier = Modifier.size(16.dp))
                                                     Spacer(modifier = Modifier.width(8.dp))
                                                 }
                                                 Text(ip, color = Color.White, fontSize = 13.sp)
                                             }
                                         },
+                                        trailingIcon = if (!isCurrentlyConnected) {
+                                            {
+                                                IconButton(
+                                                    onClick = {
+                                                        hostManager.removeHostFromHistory(ip)
+                                                        val updated = hostManager.getHistoryHosts()
+                                                        historyHosts = updated
+                                                        if (targetIp == ip) {
+                                                            targetIp = updated.firstOrNull() ?: hostManager.lastConnectedHost
+                                                        }
+                                                    },
+                                                    modifier = Modifier.size(28.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Close,
+                                                        contentDescription = "Remove $ip",
+                                                        tint = TextSecondary,
+                                                        modifier = Modifier.size(15.dp)
+                                                    )
+                                                }
+                                            }
+                                        } else null,
                                         onClick = {
                                             hostDropdownExpanded = false
                                             targetIp = ip

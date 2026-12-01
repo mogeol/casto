@@ -35,10 +35,14 @@ class HostManager(context: Context) {
     }
 
     fun removeHostFromHistory(host: String) {
+        val trimmed = host.trim()
         val current = getHistoryHosts().toMutableList()
-        current.remove(host.trim())
-        val saved = current.joinToString(",")
-        prefs.edit().putString(KEY_HISTORY_HOSTS, saved).apply()
+        current.remove(trimmed)
+        val editor = prefs.edit().putString(KEY_HISTORY_HOSTS, current.joinToString(","))
+        if (lastConnectedHost == trimmed) {
+            editor.putString(KEY_LAST_HOST, current.firstOrNull() ?: DEFAULT_HOST)
+        }
+        editor.apply()
     }
 
     companion object {
