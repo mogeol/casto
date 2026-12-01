@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -90,7 +91,6 @@ fun ScreenMirrorTab(
     var isToolbarMinimized by remember {
         mutableStateOf(toolbarPrefs.getBoolean("toolbar_minimized", false))
     }
-    var dragAccumulated by remember { mutableStateOf(Offset.Zero) }
 
     LaunchedEffect(toolbarAnchor) {
         toolbarPrefs.edit().putString("toolbar_anchor", toolbarAnchor.name).apply()
@@ -98,9 +98,6 @@ fun ScreenMirrorTab(
     LaunchedEffect(isToolbarMinimized) {
         toolbarPrefs.edit().putBoolean("toolbar_minimized", isToolbarMinimized).apply()
     }
-
-    // Double tap timing
-    var lastTapTime by remember { mutableLongStateOf(0L) }
 
     // Active output surface
     var currentSurface by remember { mutableStateOf<Surface?>(null) }
@@ -254,13 +251,6 @@ fun ScreenMirrorTab(
 
                         when (motionEvent.actionMasked) {
                             MotionEvent.ACTION_DOWN -> {
-                                val now = System.currentTimeMillis()
-                                if (now - lastTapTime < 320) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onToggleFullscreen(!isFullscreen)
-                                    return@pointerInteropFilter true
-                                }
-                                lastTapTime = now
                                 scrcpyClient.sendTouchEvent(ScrcpyProtocol.ACTION_DOWN, tvX, tvY, motionEvent.pressure)
                             }
                             MotionEvent.ACTION_MOVE -> {
@@ -352,301 +342,24 @@ fun ScreenMirrorTab(
 
             // Floating Navigation Toolbar (only in fullscreen mode)
             if (isFullscreen) {
-                val anchorAlignment = when (toolbarAnchor) {
-                    ToolbarAnchor.BOTTOM -> Alignment.BottomCenter
-                    ToolbarAnchor.TOP -> Alignment.TopCenter
-                    ToolbarAnchor.LEFT -> Alignment.CenterStart
-                    ToolbarAnchor.RIGHT -> Alignment.CenterEnd
-                }
-                val anchorPadding = when (toolbarAnchor) {
-                    ToolbarAnchor.BOTTOM -> PaddingValues(bottom = 16.dp)
-                    ToolbarAnchor.TOP -> PaddingValues(top = 16.dp)
-                    ToolbarAnchor.LEFT -> PaddingValues(start = 10.dp)
-                    ToolbarAnchor.RIGHT -> PaddingValues(end = 10.dp)
-                }
-
-                if (isToolbarMinimized) {
-                    // Minimized Floating Pill/Bubble
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xDD181A20),
-                        border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.5f)),
-                        shadowElevation = 8.dp,
-                        modifier = Modifier
-                            .align(anchorAlignment)
-                            .padding(anchorPadding)
-                            .offset { IntOffset(dragAccumulated.x.roundToInt(), dragAccumulated.y.roundToInt()) }
-                            .pointerInput(Unit) {
-                                detectDragGestures(
-                                    onDragStart = { dragAccumulated = Offset.Zero },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        dragAccumulated += dragAmount
-                                    },
-                                    onDragEnd = {
-                                        val dx = dragAccumulated.x
-                                        val dy = dragAccumulated.y
-                                        val threshold = 35f
-                                        if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
-                                            if (Math.abs(dx) > Math.abs(dy)) {
-                                                if (dx < -threshold) toolbarAnchor = ToolbarAnchor.LEFT
-                                                else if (dx > threshold) toolbarAnchor = ToolbarAnchor.RIGHT
-                                            } else {
-                                                if (dy < -threshold) toolbarAnchor = ToolbarAnchor.TOP
-                                                else if (dy > threshold) toolbarAnchor = ToolbarAnchor.BOTTOM
-                                            }
-                                        } else {
-                                            isToolbarMinimized = false
-                                        }
-                                        dragAccumulated = Offset.Zero
-                                    },
-                                    onDragCancel = { dragAccumulated = Offset.Zero }
-                                )
-                            }
-                    ) {
-                        IconButton(
-                            onClick = { isToolbarMinimized = false },
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.UnfoldMore,
-                                contentDescription = stringResource(R.string.fullscreen_toolbar_restore),
-                                tint = AccentCyan,
-                                modifier = Modifier.size(20.dp)
-                            )
+                FullscreenFloatingToolbar(
+                    toolbarAnchor = toolbarAnchor,
+                    isMinimized = isToolbarMinimized,
+                    onAnchorChange = { toolbarAnchor = it },
+                    onMinimizedChange = { isToolbarMinimized = it },
+                    onSendKey = { scrcpyClient.sendKeyCode(it) },
+                    onOpenKeyboard = onOpenKeyboard,
+                    onOpenQuality = { showQualityDialog = true },
+                    onExitFullscreen = { onToggleFullscreen(false) },
+                    modifier = Modifier.align(
+                        when (toolbarAnchor) {
+                            ToolbarAnchor.BOTTOM -> Alignment.BottomCenter
+                            ToolbarAnchor.TOP -> Alignment.TopCenter
+                            ToolbarAnchor.LEFT -> Alignment.CenterStart
+                            ToolbarAnchor.RIGHT -> Alignment.CenterEnd
                         }
-                    }
-                } else {
-                    // Full Expanded Toolbar
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = Color(0xEE181A20),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
-                        shadowElevation = 8.dp,
-                        modifier = Modifier
-                            .align(anchorAlignment)
-                            .padding(anchorPadding)
-                            .offset { IntOffset(dragAccumulated.x.roundToInt(), dragAccumulated.y.roundToInt()) }
-                    ) {
-                        val isVertical = toolbarAnchor == ToolbarAnchor.LEFT || toolbarAnchor == ToolbarAnchor.RIGHT
-                        val cycleNextAnchor: () -> Unit = {
-                            toolbarAnchor = when (toolbarAnchor) {
-                                ToolbarAnchor.BOTTOM -> ToolbarAnchor.RIGHT
-                                ToolbarAnchor.RIGHT -> ToolbarAnchor.TOP
-                                ToolbarAnchor.TOP -> ToolbarAnchor.LEFT
-                                ToolbarAnchor.LEFT -> ToolbarAnchor.BOTTOM
-                            }
-                        }
-
-                        if (isVertical) {
-                            Column(
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp, vertical = 6.dp)
-                                    .verticalScroll(rememberScrollState()),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                // Drag handle
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .pointerInput(Unit) {
-                                            detectDragGestures(
-                                                onDragStart = { dragAccumulated = Offset.Zero },
-                                                onDrag = { change, dragAmount ->
-                                                    change.consume()
-                                                    dragAccumulated += dragAmount
-                                                },
-                                                onDragEnd = {
-                                                    val dx = dragAccumulated.x
-                                                    val dy = dragAccumulated.y
-                                                    val threshold = 40f
-                                                    if (Math.abs(dx) > Math.abs(dy)) {
-                                                        if (dx < -threshold) toolbarAnchor = ToolbarAnchor.LEFT
-                                                        else if (dx > threshold) toolbarAnchor = ToolbarAnchor.RIGHT
-                                                    } else {
-                                                        if (dy < -threshold) toolbarAnchor = ToolbarAnchor.TOP
-                                                        else if (dy > threshold) toolbarAnchor = ToolbarAnchor.BOTTOM
-                                                    }
-                                                    dragAccumulated = Offset.Zero
-                                                },
-                                                onDragCancel = { dragAccumulated = Offset.Zero }
-                                            )
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.DragIndicator,
-                                        contentDescription = stringResource(R.string.fullscreen_toolbar_drag),
-                                        tint = TextSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                // Minimize
-                                IconButton(
-                                    onClick = { isToolbarMinimized = true },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.UnfoldLess,
-                                        contentDescription = stringResource(R.string.fullscreen_toolbar_minimize),
-                                        tint = AccentCyan,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                // Anchor / Dock switch
-                                IconButton(
-                                    onClick = cycleNextAnchor,
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.OpenWith,
-                                        contentDescription = stringResource(R.string.fullscreen_toolbar_dock),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                HorizontalDivider(
-                                    color = Color.DarkGray.copy(alpha = 0.6f),
-                                    modifier = Modifier.width(20.dp).padding(vertical = 2.dp)
-                                )
-
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.BACK) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back), tint = Color.White, modifier = Modifier.size(18.dp))
-                                }
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.HOME) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home), tint = Color.White, modifier = Modifier.size(18.dp))
-                                }
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.APP_SWITCH) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Default.FilterNone, contentDescription = stringResource(R.string.nav_app_switch), tint = Color.White, modifier = Modifier.size(17.dp))
-                                }
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.MENU) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.nav_menu), tint = Color.White, modifier = Modifier.size(18.dp))
-                                }
-                                IconButton(onClick = onOpenKeyboard, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.nav_keyboard), tint = AccentCyan, modifier = Modifier.size(18.dp))
-                                }
-                                IconButton(onClick = { showQualityDialog = true }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.scrcpy_quality_settings), tint = Color.White, modifier = Modifier.size(18.dp))
-                                }
-
-                                HorizontalDivider(
-                                    color = Color.DarkGray.copy(alpha = 0.6f),
-                                    modifier = Modifier.width(20.dp).padding(vertical = 2.dp)
-                                )
-
-                                IconButton(onClick = { onToggleFullscreen(false) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Default.FullscreenExit, contentDescription = stringResource(R.string.scrcpy_exit_fullscreen), tint = AccentCyan, modifier = Modifier.size(20.dp))
-                                }
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                // Drag handle
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .pointerInput(Unit) {
-                                            detectDragGestures(
-                                                onDragStart = { dragAccumulated = Offset.Zero },
-                                                onDrag = { change, dragAmount ->
-                                                    change.consume()
-                                                    dragAccumulated += dragAmount
-                                                },
-                                                onDragEnd = {
-                                                    val dx = dragAccumulated.x
-                                                    val dy = dragAccumulated.y
-                                                    val threshold = 40f
-                                                    if (Math.abs(dx) > Math.abs(dy)) {
-                                                        if (dx < -threshold) toolbarAnchor = ToolbarAnchor.LEFT
-                                                        else if (dx > threshold) toolbarAnchor = ToolbarAnchor.RIGHT
-                                                    } else {
-                                                        if (dy < -threshold) toolbarAnchor = ToolbarAnchor.TOP
-                                                        else if (dy > threshold) toolbarAnchor = ToolbarAnchor.BOTTOM
-                                                    }
-                                                    dragAccumulated = Offset.Zero
-                                                },
-                                                onDragCancel = { dragAccumulated = Offset.Zero }
-                                            )
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.DragIndicator,
-                                        contentDescription = stringResource(R.string.fullscreen_toolbar_drag),
-                                        tint = TextSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                // Minimize
-                                IconButton(
-                                    onClick = { isToolbarMinimized = true },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.UnfoldLess,
-                                        contentDescription = stringResource(R.string.fullscreen_toolbar_minimize),
-                                        tint = AccentCyan,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-
-                                // Anchor / Dock switch
-                                IconButton(
-                                    onClick = cycleNextAnchor,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.OpenWith,
-                                        contentDescription = stringResource(R.string.fullscreen_toolbar_dock),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                VerticalDivider(
-                                    color = Color.DarkGray.copy(alpha = 0.6f),
-                                    modifier = Modifier.height(20.dp).padding(horizontal = 2.dp)
-                                )
-
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.BACK) }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back), tint = Color.White, modifier = Modifier.size(19.dp))
-                                }
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.HOME) }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home), tint = Color.White, modifier = Modifier.size(19.dp))
-                                }
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.APP_SWITCH) }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.FilterNone, contentDescription = stringResource(R.string.nav_app_switch), tint = Color.White, modifier = Modifier.size(18.dp))
-                                }
-                                IconButton(onClick = { scrcpyClient.sendKeyCode(TvKeys.MENU) }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.nav_menu), tint = Color.White, modifier = Modifier.size(19.dp))
-                                }
-                                IconButton(onClick = onOpenKeyboard, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.nav_keyboard), tint = AccentCyan, modifier = Modifier.size(19.dp))
-                                }
-                                IconButton(onClick = { showQualityDialog = true }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.scrcpy_quality_settings), tint = Color.White, modifier = Modifier.size(19.dp))
-                                }
-
-                                VerticalDivider(
-                                    color = Color.DarkGray.copy(alpha = 0.6f),
-                                    modifier = Modifier.height(20.dp).padding(horizontal = 2.dp)
-                                )
-
-                                IconButton(onClick = { onToggleFullscreen(false) }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.FullscreenExit, contentDescription = stringResource(R.string.scrcpy_exit_fullscreen), tint = AccentCyan, modifier = Modifier.size(21.dp))
-                                }
-                            }
-                        }
-                    }
-                }
+                    )
+                )
             }
 
             // Connecting Indicator
@@ -820,5 +533,184 @@ fun ScreenMirrorTab(
             },
             onDismiss = { showQualityDialog = false }
         )
+    }
+}
+
+@Composable
+private fun FullscreenFloatingToolbar(
+    toolbarAnchor: ToolbarAnchor,
+    isMinimized: Boolean,
+    onAnchorChange: (ToolbarAnchor) -> Unit,
+    onMinimizedChange: (Boolean) -> Unit,
+    onSendKey: (Int) -> Unit,
+    onOpenKeyboard: () -> Unit,
+    onOpenQuality: () -> Unit,
+    onExitFullscreen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var dragAccumulated by remember { mutableStateOf(Offset.Zero) }
+    val anchorPadding = when (toolbarAnchor) {
+        ToolbarAnchor.BOTTOM -> PaddingValues(bottom = 16.dp)
+        ToolbarAnchor.TOP -> PaddingValues(top = 16.dp)
+        ToolbarAnchor.LEFT -> PaddingValues(start = 10.dp)
+        ToolbarAnchor.RIGHT -> PaddingValues(end = 10.dp)
+    }
+
+    fun Modifier.dragToSnapAnchor(threshold: Float, onTapWithoutDrag: (() -> Unit)? = null): Modifier =
+        pointerInput(Unit) {
+            detectDragGestures(
+                onDragStart = { dragAccumulated = Offset.Zero },
+                onDrag = { change, dragAmount ->
+                    change.consume()
+                    dragAccumulated += dragAmount
+                },
+                onDragEnd = {
+                    val dx = dragAccumulated.x
+                    val dy = dragAccumulated.y
+                    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+                        if (Math.abs(dx) > Math.abs(dy)) {
+                            onAnchorChange(if (dx < 0f) ToolbarAnchor.LEFT else ToolbarAnchor.RIGHT)
+                        } else {
+                            onAnchorChange(if (dy < 0f) ToolbarAnchor.TOP else ToolbarAnchor.BOTTOM)
+                        }
+                    } else {
+                        onTapWithoutDrag?.invoke()
+                    }
+                    dragAccumulated = Offset.Zero
+                },
+                onDragCancel = { dragAccumulated = Offset.Zero }
+            )
+        }
+
+    if (isMinimized) {
+        Surface(
+            shape = CircleShape,
+            color = Color(0xDD181A20),
+            border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.5f)),
+            shadowElevation = 8.dp,
+            modifier = modifier
+                .padding(anchorPadding)
+                .offset { IntOffset(dragAccumulated.x.roundToInt(), dragAccumulated.y.roundToInt()) }
+                .dragToSnapAnchor(threshold = 35f, onTapWithoutDrag = { onMinimizedChange(false) })
+        ) {
+            IconButton(
+                onClick = { onMinimizedChange(false) },
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.UnfoldMore,
+                    contentDescription = stringResource(R.string.fullscreen_toolbar_restore),
+                    tint = AccentCyan,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        return
+    }
+
+    val isVertical = toolbarAnchor == ToolbarAnchor.LEFT || toolbarAnchor == ToolbarAnchor.RIGHT
+    val buttonSize = if (isVertical) 32.dp else 36.dp
+    val iconSize = if (isVertical) 18.dp else 19.dp
+
+    val cycleNextAnchor = {
+        onAnchorChange(
+            when (toolbarAnchor) {
+                ToolbarAnchor.BOTTOM -> ToolbarAnchor.RIGHT
+                ToolbarAnchor.RIGHT -> ToolbarAnchor.TOP
+                ToolbarAnchor.TOP -> ToolbarAnchor.LEFT
+                ToolbarAnchor.LEFT -> ToolbarAnchor.BOTTOM
+            }
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xEE181A20),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+        shadowElevation = 8.dp,
+        modifier = modifier
+            .padding(anchorPadding)
+            .offset { IntOffset(dragAccumulated.x.roundToInt(), dragAccumulated.y.roundToInt()) }
+    ) {
+        val content: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .dragToSnapAnchor(threshold = 40f),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DragIndicator,
+                    contentDescription = stringResource(R.string.fullscreen_toolbar_drag),
+                    tint = TextSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            IconButton(onClick = { onMinimizedChange(true) }, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.UnfoldLess, contentDescription = stringResource(R.string.fullscreen_toolbar_minimize), tint = AccentCyan, modifier = Modifier.size(iconSize))
+            }
+
+            IconButton(onClick = cycleNextAnchor, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.OpenWith, contentDescription = stringResource(R.string.fullscreen_toolbar_dock), tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+
+            if (isVertical) {
+                HorizontalDivider(color = Color.DarkGray.copy(alpha = 0.6f), modifier = Modifier.width(20.dp).padding(vertical = 2.dp))
+            } else {
+                VerticalDivider(color = Color.DarkGray.copy(alpha = 0.6f), modifier = Modifier.height(20.dp).padding(horizontal = 2.dp))
+            }
+
+            IconButton(onClick = { onSendKey(TvKeys.BACK) }, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.nav_back), tint = Color.White, modifier = Modifier.size(iconSize))
+            }
+            IconButton(onClick = { onSendKey(TvKeys.HOME) }, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home), tint = Color.White, modifier = Modifier.size(iconSize))
+            }
+            IconButton(onClick = { onSendKey(TvKeys.APP_SWITCH) }, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.FilterNone, contentDescription = stringResource(R.string.nav_app_switch), tint = Color.White, modifier = Modifier.size(iconSize - 1.dp))
+            }
+            IconButton(onClick = { onSendKey(TvKeys.MENU) }, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.Menu, contentDescription = stringResource(R.string.nav_menu), tint = Color.White, modifier = Modifier.size(iconSize))
+            }
+            IconButton(onClick = onOpenKeyboard, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.nav_keyboard), tint = AccentCyan, modifier = Modifier.size(iconSize))
+            }
+            IconButton(onClick = onOpenQuality, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.scrcpy_quality_settings), tint = Color.White, modifier = Modifier.size(iconSize))
+            }
+
+            if (isVertical) {
+                HorizontalDivider(color = Color.DarkGray.copy(alpha = 0.6f), modifier = Modifier.width(20.dp).padding(vertical = 2.dp))
+            } else {
+                VerticalDivider(color = Color.DarkGray.copy(alpha = 0.6f), modifier = Modifier.height(20.dp).padding(horizontal = 2.dp))
+            }
+
+            IconButton(onClick = onExitFullscreen, modifier = Modifier.size(buttonSize)) {
+                Icon(Icons.Default.FullscreenExit, contentDescription = stringResource(R.string.scrcpy_exit_fullscreen), tint = AccentCyan, modifier = Modifier.size(iconSize + 2.dp))
+            }
+        }
+
+        if (isVertical) {
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                content()
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                content()
+            }
+        }
     }
 }

@@ -4,7 +4,10 @@ $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $SCRIPT_DIR
 
 # Tool paths
-$JAVA_HOME = "C:\Users\somh\.vscode\extensions\redhat.java-1.56.0-win32-x64\jre\21.0.12.1-win32-x86_64"
+$JAVA_HOME = @(
+    "C:\Users\somh\.jdks\jdk-21.0.13.1+2",
+    "C:\Users\somh\.vscode\extensions\redhat.java-1.56.0-win32-x64\jre\21.0.12.1-win32-x86_64"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
 $GRADLE_BAT = "C:\Users\somh\.gradle\wrapper\dists\gradle-8.9-bin\90cnw93cvbtalezasaz0blq0a\gradle-8.9\bin\gradle.bat"
 $ANDROID_SDK = "C:\Users\somh\AppData\Local\Android\Sdk"
 

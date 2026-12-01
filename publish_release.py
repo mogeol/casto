@@ -38,22 +38,21 @@ def main():
     }
 
     repo = "mogeol/casto"
-    tag = "v1.1.0"
-    release_name = "Casto v1.1.0"
-    release_notes = """## 🌟 Casto v1.1.0 Release
+    tag = "v1.2.0"
+    release_name = "Casto v1.2.0"
+    release_notes = """## 🌟 Casto v1.2.0 Release
 
 A modern, high-performance ADB Remote & Low-Latency Screen Mirroring client for Android TV & Android devices.
 
-### 🚀 What's New in v1.1.0:
+### 🚀 What's New in v1.2.0:
+- **🖐️ Standard Mobile Touch in Mirroring**: Removed double-tap fullscreen toggle so all taps and double-taps pass cleanly to the remote device; fullscreen is controlled via the toolbar.
+- **🎛️ Customizable Fullscreen Toolbar**: Minimize/restore the floating toolbar into a compact edge bubble, drag it to move, or dock it to any of the 4 screen edges (Bottom, Right, Top, Left) with persistent state and horizontal/vertical scrolling.
+- **❤️ Top Bar Support Shortcut & Split Dialogs**: Quick-access heart button in the top bar and independent About / Support dialogs.
 - **📺 Apps Auto-Refresh & Pull-to-Refresh**: TV apps list automatically updates upon opening the tab and supports pull-down-to-refresh gestures.
-- **📁 Custom Local Download Folder (SAF)**: Choose any local directory (Downloads, Documents, SD Card) using Android Storage Access Framework with persistent permissions.
-- **❤️ Top Bar Support Shortcut**: Added quick-access heart button in top bar for project support and donations.
-- **ℹ️ Independent About & Support Dialogs**: Clean separation of app information, open-source credits, and donation methods (Alipay & PayPal).
-- **⚡ Video Decoder Stutter Fix**: Optimized frame rendering loop and 30 FPS cap for smooth scrcpy streaming on TV boxes.
-- **🌐 Multi-Language Support**: Full UI localization in English, Simplified Chinese, Traditional Chinese, Spanish, Japanese, Russian, German, and French.
+- **📁 Custom Local Download Folder (SAF)**: Choose any local directory using Android Storage Access Framework with persistent permissions.
 
 ### 📦 Assets:
-Download the signed APK below (`Casto-v1.1.0.apk`) and install it directly on your Android phone or tablet.
+Download the signed APK below (`Casto-v1.2.0.apk`) and install it directly on your Android phone or tablet.
 """
 
     # Check if release already exists
@@ -86,16 +85,16 @@ Download the signed APK below (`Casto-v1.1.0.apk`) and install it directly on yo
         release_id = release_data["id"]
         print(f"[SUCCESS] Release created (ID: {release_id})")
 
-    # Check existing assets and remove old Casto-v1.1.0.apk if present
+    # Check existing assets and remove old Casto-v1.2.0.apk if present
     r_assets = requests.get(f"https://api.github.com/repos/{repo}/releases/{release_id}/assets", headers=headers, proxies=proxies)
     if r_assets.status_code == 200:
         for asset in r_assets.json():
-            if asset["name"] == "Casto-v1.1.0.apk":
+            if asset["name"] == "Casto-v1.2.0.apk":
                 print(f"[INFO] Deleting existing asset {asset['name']} (ID: {asset['id']})...")
                 requests.delete(f"https://api.github.com/repos/{repo}/releases/assets/{asset['id']}", headers=headers, proxies=proxies)
 
     # Upload APK asset
-    asset_name = "Casto-v1.1.0.apk"
+    asset_name = "Casto-v1.2.0.apk"
     upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={asset_name}"
     upload_headers = {
         "Authorization": f"token {token}",
