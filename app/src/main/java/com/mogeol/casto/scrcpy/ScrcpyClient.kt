@@ -178,9 +178,9 @@ class ScrcpyClient {
                 val bufferInfo = MediaCodec.BufferInfo()
                 while (isActive && isRunning) {
                     val ptsAndFlags = source.readLong()
-                    val isConfig = (ptsAndFlags and (1L shl 62)) != 0L
-                    val isKeyFrame = (ptsAndFlags and (1L shl 61)) != 0L
-                    val ptsUs = ptsAndFlags and 0x1FFFFFFFFFFFFFFFL
+                    val isConfig = (ptsAndFlags and (1L shl 63)) != 0L
+                    val isKeyFrame = (ptsAndFlags and (1L shl 62)) != 0L
+                    val ptsUs = ptsAndFlags and 0x3FFFFFFFFFFFFFFFL
                     val packetSize = source.readInt()
 
                     val payload = ByteArray(packetSize)
@@ -307,6 +307,7 @@ class ScrcpyClient {
         _state.value = ScrcpyState.Idle
     }
 
+    @Synchronized
     private fun cleanup() {
         isSurfaceValid = false
         currentSurface = null
