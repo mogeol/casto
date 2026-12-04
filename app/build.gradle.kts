@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mogeol.atvcon"
+    namespace = "com.mogeol.casto"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.mogeol.atvcon"
+        applicationId = "com.mogeol.casto"
         minSdk = 24
         targetSdk = 34
         versionCode = 3
