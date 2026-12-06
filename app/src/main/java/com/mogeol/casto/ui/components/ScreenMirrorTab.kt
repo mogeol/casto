@@ -161,7 +161,7 @@ fun ScreenMirrorTab(
                         modifier = Modifier.size(54.dp)
                     )
                     Text(
-                        text = "TV Not Connected",
+                        text = "Device Not Connected",
                         color = Color.White,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold

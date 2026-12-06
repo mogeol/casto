@@ -492,7 +492,7 @@ fun RemoteScreen(
                             onClick = {
                                 coroutineScope.launch {
                                     remoteManager.openSettings().onSuccess {
-                                        Toast.makeText(context, "Opening TV Settings...", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "Opening Device Settings...", Toast.LENGTH_SHORT).show()
                                     }.onFailure {
                                         Toast.makeText(context, "Failed: ${it.message}", Toast.LENGTH_SHORT).show()
                                     }
@@ -1063,7 +1063,7 @@ fun RemoteScreen(
                             remoteManager.submitSearch()
                             Toast.makeText(context, "Text sent & Search executed", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Pasted text to TV", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Pasted text to device", Toast.LENGTH_SHORT).show()
                         }
                     }.onFailure {
                         Toast.makeText(context, "Failed to send text: ${it.message}", Toast.LENGTH_SHORT).show()
@@ -1081,7 +1081,7 @@ fun RemoteScreen(
             onLaunchLink = { url ->
                 coroutineScope.launch {
                     remoteManager.openLink(url).onSuccess {
-                        Toast.makeText(context, "Launched on TV via default intent", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Launched on device via default intent", Toast.LENGTH_SHORT).show()
                     }.onFailure {
                         Toast.makeText(context, "Launch failed: ${it.message}", Toast.LENGTH_LONG).show()
                     }
@@ -1094,7 +1094,7 @@ fun RemoteScreen(
     if (showCustomIpDialog) {
         AlertDialog(
             onDismissRequest = { showCustomIpDialog = false },
-            title = { Text("Connect to TV IP", color = Color.White) },
+            title = { Text("Connect to Device IP", color = Color.White) },
             text = {
                 OutlinedTextField(
                     value = customIpInput,
@@ -1149,7 +1149,7 @@ fun RemoteScreen(
             title = { Text("Discovered ADB Devices") },
             text = {
                 if (discoveredIps.isEmpty()) {
-                    Text("No ADB devices responding on port 5555. Ensure Network Debugging is enabled on your TV.")
+                    Text("No ADB devices responding on port 5555. Ensure Network Debugging is enabled on the target device.")
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         discoveredIps.forEach { ip ->

@@ -38,18 +38,17 @@ def main():
     }
 
     repo = "mogeol/casto"
-    tag = "v1.2.1"
-    release_name = "Casto v1.2.1"
-    release_notes = """## 🌟 Casto v1.2.1 Release
+    tag = "v1.2.2"
+    release_name = "Casto v1.2.2"
+    release_notes = """## 🌟 Casto v1.2.2 Release
 
 A modern, high-performance ADB Remote & Low-Latency Screen Mirroring client for Android TV & Android devices.
 
-### 🚀 What's Fixed & New in v1.2.1:
-- **📺 Scrcpy Video Glitch Fix**: Fixed scrcpy 2.7 packet header flag bitmasks (`CONFIG` = bit 63, `KEY_FRAME` = bit 62, `PTS` = 62-bit mask) so initial IDR keyframes decode properly instead of being treated as codec config.
-- **📦 Package Name**: Updated applicationId and package name to `com.mogeol.casto`.
+### 🚀 What's New in v1.2.2:
+- **📱 Device-Neutral Terminology**: Updated UI strings across all 8 languages (`values`, `zh-CN`, `zh-TW`, `es`, `ja`, `ru`, `de`, `fr`) and dialogs/toasts from TV-specific labels ("Open on TV", "Delete from TV", "TV Settings", etc.) to device-neutral phrasing ("Open on Device", "Delete from Device", "Device Settings", "Remote storage", etc.) to better reflect support for phones, tablets, TV boxes, and all ADB-enabled Android devices.
 
 ### 📦 Assets:
-Download the signed APK below (`Casto-v1.2.1.apk`) and install it directly on your Android phone or tablet.
+Download the signed APK below (`Casto-v1.2.2.apk`) and install it directly on your Android phone or tablet.
 """
 
     # Check if release already exists
@@ -82,16 +81,16 @@ Download the signed APK below (`Casto-v1.2.1.apk`) and install it directly on yo
         release_id = release_data["id"]
         print(f"[SUCCESS] Release created (ID: {release_id})")
 
-    # Check existing assets and remove old Casto-v1.2.1.apk if present
+    # Check existing assets and remove old Casto-v1.2.2.apk if present
     r_assets = requests.get(f"https://api.github.com/repos/{repo}/releases/{release_id}/assets", headers=headers, proxies=proxies)
     if r_assets.status_code == 200:
         for asset in r_assets.json():
-            if asset["name"] == "Casto-v1.2.1.apk":
+            if asset["name"] == "Casto-v1.2.2.apk":
                 print(f"[INFO] Deleting existing asset {asset['name']} (ID: {asset['id']})...")
                 requests.delete(f"https://api.github.com/repos/{repo}/releases/assets/{asset['id']}", headers=headers, proxies=proxies)
 
     # Upload APK asset
-    asset_name = "Casto-v1.2.1.apk"
+    asset_name = "Casto-v1.2.2.apk"
     upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={asset_name}"
     upload_headers = {
         "Authorization": f"token {token}",

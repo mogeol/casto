@@ -49,7 +49,7 @@ fun TextInputDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Supports Chinese, English & symbols. 'Search / Submit' triggers immediate search submission on TV.",
+                    text = "Supports Chinese, English & symbols. 'Search / Submit' triggers immediate search submission on the remote device.",
                     color = TextSecondary,
                     fontSize = 12.sp
                 )

@@ -481,7 +481,7 @@ class TvRemoteManager(private val cacheDir: File) {
                 if (localOutputFile.exists()) localOutputFile.delete()
                 client.pull(localOutputFile, remoteTemp)
                 if (!localOutputFile.exists() || localOutputFile.length() == 0L) {
-                    throw IOException("Failed to pull screenshot from TV")
+                    throw IOException("Failed to pull screenshot from device")
                 }
                 localOutputFile
             } finally {

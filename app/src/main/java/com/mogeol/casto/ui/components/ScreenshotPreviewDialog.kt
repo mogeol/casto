@@ -129,7 +129,7 @@ fun ScreenshotPreviewDialog(
                     if (bmp != null) {
                         Image(
                             bitmap = bmp.asImageBitmap(),
-                            contentDescription = "TV Screen Capture",
+                            contentDescription = "Remote Screen Capture",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -190,12 +190,12 @@ fun ScreenshotPreviewDialog(
 
 private fun saveImageToGallery(context: Context, imageFile: File) {
     try {
-        val fileName = "TV_Screenshot_${System.currentTimeMillis()}.png"
+        val fileName = "Casto_Screenshot_${System.currentTimeMillis()}.png"
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/AdbTvRemote")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Casto")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
         }
@@ -212,7 +212,7 @@ private fun saveImageToGallery(context: Context, imageFile: File) {
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
                 context.contentResolver.update(uri, values, null, null)
             }
-            Toast.makeText(context, "Saved to Pictures/AdbTvRemote", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Saved to Pictures/Casto", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(context, "Failed to create gallery record", Toast.LENGTH_SHORT).show()
         }
@@ -233,7 +233,7 @@ private fun shareImageFile(context: Context, imageFile: File) {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(shareIntent, "Share TV Screenshot"))
+        context.startActivity(Intent.createChooser(shareIntent, "Share Screenshot"))
     } catch (e: Exception) {
         Toast.makeText(context, "Share failed: ${e.message}", Toast.LENGTH_SHORT).show()
     }

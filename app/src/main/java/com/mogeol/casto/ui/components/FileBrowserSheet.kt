@@ -96,7 +96,7 @@ fun FileBrowserSheet(
             coroutineScope.launch {
                 try {
                     val displayName = getFileNameFromUri(context, uri) ?: "upload_${System.currentTimeMillis()}"
-                    transferStatus = "Uploading $displayName to TV..."
+                    transferStatus = "Uploading $displayName to device..."
                     val tempCacheFile = File(context.cacheDir, displayName)
 
                     context.contentResolver.openInputStream(uri)?.use { input ->
@@ -139,7 +139,7 @@ fun FileBrowserSheet(
             if (pending != null) {
                 pendingDownloadFileItem = null
                 coroutineScope.launch {
-                    transferStatus = "Downloading ${pending.name} from TV..."
+                    transferStatus = "Downloading ${pending.name} from device..."
                     val tempCacheDir = File(context.cacheDir, "downloads").apply { mkdirs() }
                     val tempCacheFile = File(tempCacheDir, pending.name)
 
@@ -414,7 +414,7 @@ fun FileBrowserSheet(
                                     val item = selectedItem
                                     selectedFileItem = null
                                     coroutineScope.launch {
-                                        transferStatus = "Downloading ${item.name} from TV..."
+                                        transferStatus = "Downloading ${item.name} from device..."
                                         val tempCacheDir = File(context.cacheDir, "downloads").apply { mkdirs() }
                                         val tempCacheFile = File(tempCacheDir, item.name)
 
@@ -522,7 +522,7 @@ fun FileBrowserSheet(
                                     val item = selectedItem
                                     selectedFileItem = null
                                     coroutineScope.launch {
-                                        transferStatus = "Installing ${item.name} on TV..."
+                                        transferStatus = "Installing ${item.name} on device..."
                                         remoteManager.installRemoteApk(item.path).onSuccess {
                                             transferStatus = null
                                             Toast.makeText(context, "Installed ${item.name} successfully!", Toast.LENGTH_LONG).show()
@@ -559,7 +559,7 @@ fun FileBrowserSheet(
                                     selectedFileItem = null
                                     coroutineScope.launch {
                                         remoteManager.openRemoteFile(item.path).onSuccess {
-                                            Toast.makeText(context, "Opened on TV", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, "Opened on device", Toast.LENGTH_SHORT).show()
                                         }.onFailure { err ->
                                             Toast.makeText(context, "Failed: ${err.message}", Toast.LENGTH_SHORT).show()
                                         }
@@ -628,14 +628,14 @@ fun FileBrowserSheet(
         AlertDialog(
             onDismissRequest = { showApkInstallPrompt = null },
             title = { Text("Install Uploaded APK?") },
-            text = { Text("The APK has been pushed to the TV ($apkToInstall). Would you like to install it on the TV now?") },
+            text = { Text("The APK has been pushed to the device ($apkToInstall). Would you like to install it on the device now?") },
             confirmButton = {
                 Button(
                     onClick = {
                         val path = apkToInstall
                         showApkInstallPrompt = null
                         coroutineScope.launch {
-                            transferStatus = "Installing APK on TV..."
+                            transferStatus = "Installing APK on device..."
                             remoteManager.installRemoteApk(path).onSuccess {
                                 transferStatus = null
                                 Toast.makeText(context, "APK Installed Successfully!", Toast.LENGTH_LONG).show()

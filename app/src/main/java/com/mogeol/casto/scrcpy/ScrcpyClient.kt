@@ -86,7 +86,7 @@ class ScrcpyClient {
 
         workerJob = scope.launch(Dispatchers.IO) {
             try {
-                _state.value = ScrcpyState.Connecting("Checking server on TV...")
+                _state.value = ScrcpyState.Connecting("Checking server on device...")
 
                 // 1. Prepare local asset jar
                 val localJar = File(cacheDir, ASSET_JAR_NAME)
@@ -98,10 +98,10 @@ class ScrcpyClient {
                     }
                 }
 
-                // Check if already present on TV
+                // Check if already present on device
                 val checkRes = runCatching { dadb.shell("test -f $REMOTE_JAR_PATH && echo OK") }.getOrNull()?.output ?: ""
                 if (!checkRes.contains("OK")) {
-                    _state.value = ScrcpyState.Connecting("Pushing server to TV...")
+                    _state.value = ScrcpyState.Connecting("Pushing server to device...")
                     dadb.push(localJar, REMOTE_JAR_PATH, 420, System.currentTimeMillis())
                 }
 

@@ -55,7 +55,7 @@ fun VolumeControl(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "TV Audio Level",
+                    text = "Device Audio Level",
                     color = TextSecondary,
                     fontSize = 14.sp
                 )

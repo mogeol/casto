@@ -72,8 +72,8 @@ fun SendLinkDialog(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Dispatches the link to Android TV via default intent (ACTION_VIEW). " +
-                            "The TV opens it with the matching default browser, video player, or app.",
+                    text = "Dispatches the link to the remote device via default intent (ACTION_VIEW). " +
+                            "It opens with the matching default browser, video player, or app.",
                     color = TextSecondary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp

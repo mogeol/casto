@@ -141,7 +141,7 @@ fun QualitySettingsDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(
-                            30 to "30 FPS (TV Box / Smooth)",
+                            30 to "30 FPS (Balanced / Smooth)",
                             60 to "60 FPS (High-End Devices)"
                         ).forEach { (fps, label) ->
                             val isSelected = selectedFps == fps
@@ -190,7 +190,7 @@ fun QualitySettingsDialog(
                             modifier = Modifier.size(18.dp).padding(top = 2.dp)
                         )
                         Text(
-                            text = "Black screen during video playback? Android TV media players (SmartTube, Netflix, etc.) decode video directly into hardware overlay planes (SurfaceView) or DRM buffers that bypass Android screen capture. In SmartTube or MX Player, switching video output from SurfaceView to TextureView enables live mirror capture.",
+                            text = "Black screen during video playback? Video players (SmartTube, Netflix, etc.) decode video directly into hardware overlay planes (SurfaceView) or DRM buffers that bypass Android screen capture. In SmartTube or MX Player, switching video output from SurfaceView to TextureView enables live mirror capture.",
                             color = TextSecondary,
                             fontSize = 11.sp,
                             lineHeight = 15.sp

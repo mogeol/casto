@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License" />
   <img src="https://img.shields.io/badge/Platform-Android_7.0%2B-brightgreen.svg" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/Kotlin-1.9.24-purple.svg" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/Version-v1.2.1-orange.svg" alt="Release" />
+  <img src="https://img.shields.io/badge/Version-v1.2.2-orange.svg" alt="Release" />
 </p>
 
 ---
